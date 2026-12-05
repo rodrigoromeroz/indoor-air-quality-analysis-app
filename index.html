@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0E6A82">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Informes UNE">
+<title>Informes de aire interior</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: una columna tipo app (máx. 560px) con pestañas fijas arriba; tarjetas solo donde hay algo que rellenar. */
+:root{
+  --bg:#EEF3F1; --surface:#FFFFFF; --sunk:#E3EBE8; --ink:#14302B; --muted:#5A6F69; --line:#D2DDD9;
+  --accent:#0E6A82; --accent-ink:#FFFFFF; --accent-soft:#D9ECF1;
+  --ok:#2C8452; --ok-soft:#DDF0E4; --warn:#A87405; --warn-soft:#F6EBCF; --bad:#BE3A2D; --bad-soft:#F7DEDA;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1614; --surface:#15201D; --sunk:#1B2926; --ink:#E2ECE8; --muted:#94A9A3; --line:#2A3B37;
+  --accent:#4DB0C9; --accent-ink:#06222A; --accent-soft:#163039;
+  --ok:#5CC38A; --ok-soft:#173326; --warn:#E0B140; --warn-soft:#352B12; --bad:#EE6E61; --bad-soft:#3A1D19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1614; --surface:#15201D; --sunk:#1B2926; --ink:#E2ECE8; --muted:#94A9A3; --line:#2A3B37;
+  --accent:#4DB0C9; --accent-ink:#06222A; --accent-soft:#163039;
+  --ok:#5CC38A; --ok-soft:#173326; --warn:#E0B140; --warn-soft:#352B12; --bad:#EE6E61; --bad-soft:#3A1D19; color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);margin:0}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-top:12px;border-bottom:1px solid var(--line)}
+.brandrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.app{font:600 13px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.save{font:500 12px var(--f-body);color:var(--muted)}
+.visit{font:600 20px/1.2 var(--f-display);margin:6px 0 10px;text-wrap:balance}
+.visit small{font:500 13px var(--f-mono);color:var(--muted);margin-left:6px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:1 0 auto;border:0;background:none;color:var(--muted);font:500 14px var(--f-body);padding:10px 10px 11px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+nav.tabs .k{font:500 11px var(--f-mono);color:var(--muted);margin-left:4px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,label.photo:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+main{display:flex;flex-direction:column;gap:18px;padding-top:16px}
+h2{font:600 17px/1.25 var(--f-display);margin:0;letter-spacing:.01em}
+h3{font:600 12px/1.2 var(--f-display);margin:0;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.sec{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.wrapr{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:380px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.lbl{font-size:12.5px;color:var(--muted);font-weight:500}
+input[type=text],input[type=date],textarea,select{width:100%;font:16px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+textarea{min-height:76px;resize:vertical;line-height:1.45}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.hint b{color:var(--ink);font-weight:600}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 14px;font:500 14px var(--f-body);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{border-color:transparent;background:none;color:var(--accent);padding-inline:4px}
+.btn.danger{color:var(--bad)}
+.btn.big{padding:13px 16px;font-size:15px;width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:flex;width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1 1 0;min-width:0;border:0;background:var(--surface);color:var(--muted);font:500 13px var(--f-body);padding:8px 6px;cursor:pointer;text-align:center}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.item{display:flex;gap:12px;align-items:center;padding:12px 14px;border:0;background:none;text-align:left;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.item+.item{border-top:1px solid var(--line)}
+.item .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.item .t{font-weight:600}
+.item .s{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .chev{color:var(--muted);font-size:18px}
+.empty{padding:18px 14px;color:var(--muted);font-size:14px;text-align:center}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:500 12px/1 var(--f-body);padding:5px 8px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.ok::before,.chip.warn::before,.chip.bad::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.meas{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:end}
+.meas .out{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-bottom:6px;max-width:190px;text-align:right}
+.meas .out .conv{font:500 12px var(--f-mono);color:var(--muted)}
+.idchips{display:flex;gap:6px;flex-wrap:wrap}
+.idchips button{border:1px dashed var(--line);background:none;color:var(--ink);border-radius:6px;padding:4px 8px;font:500 12.5px var(--f-mono);cursor:pointer}
+.preview{background:var(--sunk);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.5;white-space:pre-line}
+.preview .warnline{color:var(--warn);font-weight:600}
+.photos{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label.photo{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--accent);color:var(--accent);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:500;cursor:pointer}
+label.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbw{position:relative}
+.thumb{width:60px;height:60px;border-radius:6px;object-fit:cover;border:1px solid var(--line);display:block}
+.thumbw button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--bad);font-size:13px;line-height:1;cursor:pointer;padding:0}
+.steps{display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 0}
+.step+.step{border-top:1px solid var(--line)}
+.step .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--f-mono);background:var(--sunk);color:var(--muted)}
+.step .n.done{background:var(--ok);color:var(--surface)}
+.step .d{font-size:13px;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:600 11.5px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunk)}
+td.c,th.c{text-align:center} td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+.verdict{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-radius:var(--r);font:600 16px var(--f-display);letter-spacing:.02em}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)} .verdict.bad{background:var(--bad-soft);color:var(--bad)} .verdict.pend{background:var(--sunk);color:var(--muted)}
+.verdict small{font:500 12.5px var(--f-body);color:var(--ink);opacity:.8;letter-spacing:0}
+.alert{border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:0 8px 8px 0;padding:9px 12px;font-size:13.5px}
+.alert.info{border-left-color:var(--accent);background:var(--accent-soft)}
+.alert.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.pager{display:flex;justify-content:space-between;gap:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bad-soft);border-radius:8px;padding:8px 10px;font-size:13.5px}
+@media (prefers-reduced-motion:no-preference){.item:hover{background:var(--sunk)}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="top">
+    <div class="brandrow"><span class="row" style="gap:6px"><button class="btn ghost" type="button" data-act="home" id="homeBtn" hidden>‹ Mis visitas</button><span class="app" id="appName">Revisión UNE 171330</span></span><span class="save" id="saveState"></span></div>
+    <div class="visit" id="visitTitle"></div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+  </header>
+  <main id="view"><p class="hint">Cargando…</p></main>
+</div>
+
+<script>
+// ================= utilidades =================
+const num = s => { if (s === null || s === undefined) return null; s = String(s).trim(); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const v = parseFloat(s); return isNaN(v) ? null : v; };
+const fmt = (v, d = 0) => v === null || v === undefined || isNaN(v) ? '—' : v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const getP = (o, path) => path.split('.').reduce((a, k) => a == null ? a : a[k], o);
+const setP = (o, path, v) => { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
+const listPts = arr => arr.length === 1 ? `el punto ${arr[0]}` : `los puntos ${arr.slice(0, -1).join(', ')} y ${arr[arr.length - 1]}`;
+const today = () => new Date().toISOString().slice(0, 10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ================= almacenamiento (IndexedDB en este navegador) =================
+const DB = { db: null, ok: false };
+function idbOpen() {
+  return new Promise(res => {
+    try {
+      const rq = indexedDB.open('informes-aire', 2);
+      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('visitas')) db.createObjectStore('visitas', { keyPath: 'id' }); if (!db.objectStoreNames.contains('plantillas')) db.createObjectStore('plantillas', { keyPath: 'marca' }); };
+      rq.onsuccess = () => { DB.db = rq.result; DB.ok = true; res(true); };
+      rq.onerror = () => res(false);
+    } catch (e) { res(false); }
+  });
+}
+function idbAll() { return new Promise(res => { if (!DB.ok) return res([]); try { const r = DB.db.transaction('visitas').objectStore('visitas').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } }); }
+function idbPut(v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+function idbGetAll(store) { return new Promise(res => { if (!DB.ok) return res([]); try { const r = DB.db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } }); }
+function idbPutIn(store, v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+function idbDelIn(store, k) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+function idbDel(id) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').delete(id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+
+let saveTimer = null;
+function touch() {
+  if (!S.cur) return;
+  S.cur.actualizada = new Date().toISOString();
+  setSave('Guardando…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => { const ok = await idbPut(S.cur); setSave(ok ? 'Guardado en este móvil' : 'No se puede guardar aquí: exporta antes de cerrar'); }, 500);
+}
+function setSave(t) { const el = document.getElementById('saveState'); if (el) el.textContent = t; }
+
+// ================= modelo =================
+const TIPOS = {
+  uta: { nombre: 'UTA', elementos: ['Cámara de impulsión', 'Compuertas mecánicas', 'Sección de filtrado', 'Ventilador de impulsión', 'Batería', 'Humectador', 'Cámara de retorno', 'Conducto de impulsión', 'Conducto de retorno'] },
+  rooftop: { nombre: 'Rooftop / aire primario', elementos: ['Cámara de aire primario', 'Compuertas mecánicas', 'Ventilador de impulsión', 'Filtro de manta', 'Filtro alta eficacia', 'Conducto impulsión', 'Conducto retorno'] },
+  fancoil: { nombre: 'Fancoil', elementos: ['Equipo', 'Filtro', 'Bandeja de condensados'] },
+  split: { nombre: 'Split', elementos: ['Equipo', 'Filtro'] },
+  casette: { nombre: 'Casette', elementos: ['Equipo', 'Filtro', 'Ventilador'] }
+};
+const newLab = () => ({ reg_bacterias: '', bacterias_ufc_placa: '', reg_hongos: '', hongos_ufc_placa: '', identificacion: '', foto_bacterias: null, foto_hongos: null });
+const newPoint = (n, ext) => ({ n, localizacion: ext ? 'EXTERIOR (CALLE)' : '', ida: 'IDA 2', exterior: !!ext, personas: '', t: '', hr: '', co2: '', co: '0', pm25: '', part05_cuentas: '', part5_cuentas: '', covs_mg: '', observaciones: '', lab: newLab() });
+const newEl = n => ({ elemento: n, estado: 'bueno', suciedad: 'bajo', agua: 'no', oxido: 'no', observacion: '', accion: '', fotos: [] });
+function newVisit() {
+  return {
+    id: uid(), creada: new Date().toISOString(), actualizada: new Date().toISOString(),
+    informe: '', marca: 'FORMATO A', cliente: '', centro: '', direccion: '', poblacion: '', procedencia: '', actividad: 'Administrativo (IDA2)', superficie_m2: '', plantas: '',
+    empresa_evaluadora: 'FORMATO A', fecha_toma: today(), horario: '', tecnico_visita: '', tecnico_informe: '',
+    fecha_recepcion: today(), ensayo_inicio: today(), ensayo_fin: '', fecha_emision: '', lote_medio: '',
+    textos_tecnica: { co2_causa: '', bacterias_causa: '', recomendaciones: '' }, descripcion_climatizacion: '',
+    puntos: [newPoint(1, false)], equipos: []
+  };
+}
+
+// ================= criterios UNE 171330:2024 =================
+function season(d) { if (!d) return 'invierno'; const md = d.slice(5); return md >= '03-21' && md < '09-23' ? 'verano' : 'invierno'; }
+function crit() { const ver = season(S.cur.fecha_toma) === 'verano'; return { ver, tMin: ver ? 22 : 19, tMax: ver ? 27 : 25, hMin: ver ? 40 : 30, hMax: ver ? 70 : 60 }; }
+const pts = () => S.cur.puntos;
+const ext = () => pts().find(p => p.exterior);
+const interior = () => pts().filter(p => !p.exterior);
+const PARAMS = [['t', 'T ºC'], ['hr', 'HR %'], ['co', 'CO'], ['co2', 'CO₂'], ['cov', 'COVs'], ['pm', 'PM 2,5'], ['p05', '0,5 µm'], ['p5', '5 µm'], ['b', 'Bact.'], ['h', 'Hong.']];
+const FIELD_PARAMS = ['t', 'hr', 'co', 'co2', 'cov', 'pm', 'p05', 'p5'];
+function derived(p) {
+  const c05 = num(p.part05_cuentas), c5 = num(p.part5_cuentas), cv = num(p.covs_mg), b = num(p.lab.bacterias_ufc_placa), h = num(p.lab.hongos_ufc_placa);
+  return { t: num(p.t), hr: num(p.hr), co2: num(p.co2), co: num(p.co), pm: num(p.pm25), p05: c05 === null ? null : c05 * 1000 / 2.83, p5: c5 === null ? null : c5 * 1000 / 2.83, cov: cv === null ? null : cv * 1000, b: b === null ? null : b * 10, h: h === null ? null : h * 10 };
+}
+function evalParam(p, k) {
+  if (p.exterior) return { st: null, txt: 'Referencia exterior' };
+  const v = derived(p)[k]; if (v === null) return { st: null, txt: 'Sin dato' };
+  const e = ext() ? derived(ext()) : {}; const ida3 = p.ida === 'IDA 3'; const c = crit();
+  const r = (ok, warn, a, b, cc) => ok ? { st: 'ok', txt: a } : warn ? { st: 'warn', txt: b } : { st: 'bad', txt: cc };
+  switch (k) {
+    case 't': return r(v >= c.tMin && v <= c.tMax, v >= 17 && v <= 27, `Cumple ${c.tMin}–${c.tMax} ºC`, `Fuera de ${c.tMin}–${c.tMax} ºC`, 'Supera límite 17–27 ºC');
+    case 'hr': return r(v >= c.hMin && v <= c.hMax, v >= 30 && v <= 70, `Cumple ${c.hMin}–${c.hMax} %`, `Fuera de ${c.hMin}–${c.hMax} %`, 'Supera límite 30–70 %');
+    case 'co2': { const lim = ida3 ? 800 : 500; if (e.co2 == null) return { st: null, txt: 'Falta el exterior' }; const d = v - e.co2;
+      return r(d < lim, v < 2500, `+${fmt(d)} sobre ext. (< ${lim})`, `+${fmt(d)} sobre ext. (> ${lim})`, 'Supera 2.500 ppm'); }
+    case 'co': return r(v < 3, false, 'Ausencia (< 3 ppm)', '', 'Presencia de CO');
+    case 'pm': { const lim = ida3 ? 30 : 15; return r(v < lim, v < 50, `Cumple < ${lim} µg/m³`, `Supera ${lim} µg/m³`, 'Supera 50 µg/m³'); }
+    case 'p05': { const lim = ida3 ? 2 : 1.5; if (!e.p05) return { st: null, txt: 'Falta el exterior' }; const q = v / e.p05; return r(q <= lim, v < 35.2e6, `Int/ext ${fmt(q, 2)} (≤ ${fmt(lim, 1)})`, `Int/ext ${fmt(q, 2)} (> ${fmt(lim, 1)})`, 'Supera 35.200.000/m³'); }
+    case 'p5': { const lim = ida3 ? 1.5 : 1.1; if (!e.p5) return { st: null, txt: 'Falta el exterior' }; const q = v / e.p5; return r(q < lim, v < 293000, `Int/ext ${fmt(q, 2)} (< ${fmt(lim, 1)})`, `Int/ext ${fmt(q, 2)} (≥ ${fmt(lim, 1)})`, 'Supera 293.000/m³'); }
+    case 'cov': { const lim = ida3 ? 600 : 200; return r(v < lim, v < 3000, `Cumple < ${lim} µg/m³`, `Supera ${lim} µg/m³`, 'Supera 3.000 µg/m³'); }
+    case 'b': { const lim = ida3 ? 600 : 400; const q = e.b ? v / e.b : null; const ok = v < lim || (q !== null && q <= 1.75); return r(ok, true, v < lim ? `Cumple < ${lim} ufc/m³` : `Ratio ${fmt(q, 2)} ≤ 1,75`, `Supera ${lim} ufc/m³`, ''); }
+    case 'h': { const lim = ida3 ? 200 : 150; const q = e.h ? v / e.h : null; const ok = v < lim || (q !== null && q <= 0.75); return r(ok, true, v < lim ? `Cumple < ${lim} ufc/m³` : `Ratio ${fmt(q, 2)} ≤ 0,75`, `Supera ${lim} ufc/m³`, ''); }
+  }
+}
+
+// ================= laboratorio =================
+const GEN = { asp: 'Aspergillus', peni: 'Penicillium', clados: 'Cladosporium', clad: 'Cladosporium', alter: 'Alternaria', alt: 'Alternaria', my: 'Mycelia sterilia', muc: 'Mucor', mucor: 'Mucor', rhizop: 'Rhizopus', acremo: 'Acremonium' };
+const CODES = ['Asp', 'Peni', 'Clados', 'Alter', 'My', 'Muc', 'Rhizop', 'Acremo', 'Cub.', 'Resto'];
+// La identificación es un comentario libre: sale en el informe tal cual lo escribe la técnica.
+function plateText(total, idStr) {
+  const n = num(total); if (n === null) return { text: '', warn: '' };
+  if (n === 0) return { text: 'CULTIVO NEGATIVO.', warn: '' };
+  let t = String(idStr || '').trim(); if (!t) return { text: '', warn: 'Falta la identificación.' };
+  t = t[0].toUpperCase() + t.slice(1); if (!/[.!?]$/.test(t)) t += '.';
+  return { text: t, warn: '' };
+}
+
+// ================= climatización =================
+// Superficies: bacterias < 75 en impulsión y < 100 en retorno; hongos siempre < 100. Polvo < 15 / < 30 mg.
+function evalSample(m) {
+  const lim = m.zona === 'retorno' ? 100 : 75, limH = 100, plim = m.zona === 'retorno' ? 30 : 15;
+  const b = num(m.bacterias), h = num(m.hongos); const polvo = m.cinta && num(m.cinta.peso_antes_mg) !== null && num(m.cinta.peso_despues_mg) !== null ? num(m.cinta.peso_despues_mg) - num(m.cinta.peso_antes_mg) : null;
+  const micro = b === null || h === null ? null : (b < lim && h < limH); const dust = !m.cinta ? true : polvo === null ? null : polvo < plim;
+  return { lim, limH, plim, polvo, micro, dust, ok: micro !== false && dust !== false };
+}
+const ELEM_SUP = ['Batería', 'Conducto de impulsión', 'Conducto de retorno'];
+const zonaDe = el => /retorno/i.test(el || '') ? 'retorno' : 'impulsion';
+const hasIssue = el => el.estado === 'malo' || el.suciedad === 'alto' || el.agua === 'si' || el.oxido === 'si';
+function evalEq(eq) { const issues = eq.elementos.filter(hasIssue); const samples = eq.muestras.map(evalSample); return { issues, samples, microOk: samples.every(s => s.ok), st: samples.some(s => s.micro === false || s.dust === false) ? 'bad' : issues.length ? 'warn' : 'ok' }; }
+
+// ================= dictamen =================
+function dictamen() {
+  return PARAMS.map(([k, label]) => { const ev = interior().map(p => evalParam(p, k)).filter(x => x.st); const ok = ev.filter(x => x.st === 'ok').length; const tot = ev.length; const pct = tot ? Math.round(ok / tot * 100) : 0; return { k, label, ok, tot, pct, apto: tot > 0 && pct > 75 }; });
+}
+function failing(k) { return interior().filter(p => ['warn', 'bad'].includes(evalParam(p, k).st)).map(p => p.n); }
+function warnings() {
+  const w = []; const v = S.cur;
+  if (!v.informe) w.push('Falta el número de informe (pestaña Visita).');
+  if (!v.cliente || !v.centro) w.push('Faltan el cliente o el centro (pestaña Visita).');
+  const sup = num(v.superficie_m2); if (sup) { const min = Math.ceil(0.15 * Math.sqrt(sup) - 1e-9); if (interior().length < min) w.push(`Hay ${interior().length} puntos interiores y la superficie pide al menos ${min}.`); }
+  if (!ext()) w.push('Falta el punto exterior: sin él no se calculan los ratios interior/exterior.');
+  if (pts().filter(p => p.exterior).length > 1) w.push('Hay más de un punto exterior. Deja solo uno.');
+  const faltaCampo = interior().filter(p => FIELD_PARAMS.some(k => derived(p)[k] === null)).map(p => p.n); if (faltaCampo.length) w.push(`Faltan medidas de campo en ${listPts(faltaCampo)}.`);
+  const faltaLab = pts().filter(p => num(p.lab.bacterias_ufc_placa) === null || num(p.lab.hongos_ufc_placa) === null).map(p => p.exterior ? 'exterior' : p.n); if (faltaLab.length) w.push(`Faltan placas de laboratorio en ${faltaLab.length === 1 ? 'el punto ' + faltaLab[0] : 'los puntos ' + faltaLab.join(', ')}.`);
+  pts().forEach(p => { const r = plateText(p.lab.hongos_ufc_placa, p.lab.identificacion); if (r.warn) w.push(`Placa de hongos del punto ${p.exterior ? 'exterior' : p.n}: ${r.warn}`); });
+  v.equipos.forEach(eq => eq.muestras.forEach(m => { const e = evalSample(m); if (e.micro === null) w.push(`Faltan los recuentos de la superficie ${m.codigo}.`); if (m.cinta && e.polvo === null) w.push(`Falta un peso de la cinta ${m.codigo}.`); }));
+  return w;
+}
+
+// ================= exportar / importar =================
+function cleanForExport(v) {
+  const n = x => num(x); const o = JSON.parse(JSON.stringify(v));
+  o.superficie_m2 = n(v.superficie_m2); o.actividad = String(v.actividad || '').split('\n').filter(Boolean);
+  o.puntos = v.puntos.map(p => ({ ...p, personas: n(p.personas), t: n(p.t), hr: n(p.hr), co2: n(p.co2), co: n(p.co) ?? 0, pm25: n(p.pm25), part05_cuentas: n(p.part05_cuentas), part5_cuentas: n(p.part5_cuentas), covs_mg: n(p.covs_mg),
+    lab: { ...p.lab, reg_bacterias: p.lab.reg_bacterias, bacterias_ufc_placa: n(p.lab.bacterias_ufc_placa), reg_hongos: p.lab.reg_hongos, hongos_ufc_placa: n(p.lab.hongos_ufc_placa) } }));
+  o.equipos = v.equipos.map(eq => ({ ...eq, muestras: eq.muestras.map(m => ({ ...m, bacterias: n(m.bacterias), hongos: n(m.hongos), cinta: m.cinta ? { peso_antes_mg: n(m.cinta.peso_antes_mg), peso_despues_mg: n(m.cinta.peso_despues_mg) } : null })) }));
+  o._app = { version: 1, exportada: new Date().toISOString() };
+  return o;
+}
+function saveBlob(filename, blob) {
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const slugV = v => (v.informe || 'sin-numero').replace(/[^A-Za-z0-9]+/g, '-') + '-' + (v.centro || 'visita').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function exportVisit() {
+  const v = S.cur; saveBlob(`visita-${slugV(v)}.json`, new Blob([JSON.stringify(cleanForExport(v))], { type: 'application/json' }));
+  const msg = document.getElementById('expmsg'); if (msg) { msg.hidden = false; msg.className = 'alert info'; msg.textContent = 'Visita exportada. Guárdala como copia o pásala a otro dispositivo y cárgala allí con "Cargar archivo de visita".'; }
+}
+function importVisit(file) {
+  const r = new FileReader();
+  r.onload = async () => {
+    try { const o = JSON.parse(r.result); if (!o.puntos) throw new Error('x');
+      const s = x => x === null || x === undefined ? '' : String(x).replace('.', ',');
+      o.id = uid(); o.actividad = Array.isArray(o.actividad) ? o.actividad.join('\n') : (o.actividad || ''); o.superficie_m2 = s(o.superficie_m2);
+      o.textos_tecnica = o.textos_tecnica || { co2_causa: '', bacterias_causa: '', recomendaciones: '' };
+      o.puntos = o.puntos.map(p => ({ ...newPoint(p.n, p.exterior), ...p, personas: s(p.personas), t: s(p.t), hr: s(p.hr), co2: s(p.co2), co: s(p.co), pm25: s(p.pm25), part05_cuentas: s(p.part05_cuentas), part5_cuentas: s(p.part5_cuentas), covs_mg: s(p.covs_mg),
+        lab: { ...newLab(), ...p.lab, bacterias_ufc_placa: s(p.lab.bacterias_ufc_placa), hongos_ufc_placa: s(p.lab.hongos_ufc_placa), reg_bacterias: s(p.lab.reg_bacterias), reg_hongos: s(p.lab.reg_hongos) } }));
+      o.equipos = (o.equipos || []).map(eq => ({ ...eq, elementos: eq.elementos.map(e => ({ ...newEl(e.elemento), ...e, fotos: e.fotos || [] })), muestras: (eq.muestras || []).map(m => ({ ...m, bacterias: s(m.bacterias), hongos: s(m.hongos), reg_bacterias: s(m.reg_bacterias), reg_hongos: s(m.reg_hongos), cinta: m.cinta ? { peso_antes_mg: s(m.cinta.peso_antes_mg), peso_despues_mg: s(m.cinta.peso_despues_mg) } : null })) }));
+      await idbPut(o); await loadList(); openVisit(o.id);
+    } catch (e) { S.flash = 'Ese archivo no es una visita exportada desde esta app.'; render(); }
+  };
+  r.readAsText(file);
+}
+
+// ================= generar Word y Excel en el navegador =================
+// El mismo motor Python validado (py/*.py) se ejecuta aquí con Pyodide. La primera vez descarga ~25 MB y se queda en caché.
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+const PY_FILES = ['motor.py', 'generar_excel.py', 'generar_word.py', 'web_entry.py'];
+const WHEELS = ['typing_extensions-4.12.2-py3-none-any.whl', 'et_xmlfile-2.0.0-py3-none-any.whl', 'openpyxl-3.1.5-py2.py3-none-any.whl', 'python_docx-1.2.0-py3-none-any.whl'];
+const APP_VERSION = '2026-10-22d';
+let PY = null, pyLoading = null;
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se ha podido descargar el generador. Revisa la conexión a internet.')); document.head.appendChild(s); }); }
+async function motor(progress) {
+  if (PY) return PY;
+  if (pyLoading) return pyLoading;
+  pyLoading = (async () => {
+    progress('Descargando el generador (solo la primera vez, puede tardar un minuto)…');
+    await loadScript(PYODIDE_URL);
+    const py = await loadPyodide();
+    progress('Preparando Word y Excel…');
+    await py.loadPackage(['lxml', 'Pillow', 'micropip']);
+    const base = new URL('.', location.href).href;
+    const micropip = py.pyimport('micropip');
+    await micropip.install(WHEELS.map(w => base + 'wheels/' + w), { deps: false });
+    py.FS.mkdirTree('/app');
+    for (const f of PY_FILES) { const r = await fetch(base + 'py/' + f + '?v=' + APP_VERSION); if (!r.ok) throw new Error('Falta ' + f); py.FS.writeFile('/app/' + f, await r.text()); }
+    await py.runPythonAsync("import sys\nif '/app' not in sys.path: sys.path.insert(0, '/app')\nimport web_entry");
+    PY = py; return py;
+  })();
+  try { return await pyLoading; } catch (e) { pyLoading = null; throw e; }
+}
+let LAST = null; // { docx: Blob, xlsx: Blob, res, nombre }
+async function generarInforme() {
+  const box = document.getElementById('genbox'); const show = (html, cls) => { box.hidden = false; box.className = 'alert ' + (cls || 'info'); box.innerHTML = html; };
+  const tpls = await idbGetAll('plantillas'); let tpl = tpls.find(t => t.marca === S.cur.marca);
+  if (!tpl) {  // plantilla de serie de la marca
+    try { const r = await fetch(`plantillas/plantilla-${S.cur.marca.toLowerCase()}.docx?v=${APP_VERSION}`); if (r.ok) tpl = { marca: S.cur.marca, nombre: 'plantilla de serie', data: await r.arrayBuffer() }; } catch (e) {}
+  }
+  if (!tpl) tpl = tpls[0];
+  if (!tpl) { show('No hay plantilla Word para esta marca. Cárgala en la pantalla de inicio → <b>Plantillas Word</b>.', 'bad'); return; }
+  const btn = document.getElementById('genbtn'); btn.disabled = true;
+  try {
+    const py = await motor(t => show(esc(t)));
+    show('Generando el informe…');
+    await new Promise(r => setTimeout(r, 30));
+    py.FS.writeFile('/tmp/plantilla.docx', new Uint8Array(tpl.data));
+    const fn = py.globals.get('web_entry').generar;
+    const res = JSON.parse(fn(JSON.stringify(cleanForExport(S.cur)), '/tmp/plantilla.docx'));
+    const docx = new Blob([py.FS.readFile('/tmp/informe.docx')], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const xlsx = new Blob([py.FS.readFile('/tmp/tablas.xlsx')], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const hoy = new Date().toISOString().slice(0, 10);
+    LAST = { docx, xlsx, res, nombre: `${hoy}-${slugV(S.cur)}` };
+    const usada = tpl.marca !== S.cur.marca ? `<p class="hint">Ojo: no hay plantilla de <b>${esc(S.cur.marca)}</b>; se ha usado la de <b>${esc(tpl.marca)}</b>.</p>` : '';
+    const lis = [...res.cambios.map(x => '✔ ' + x), ...res.avisos.map(x => '⚠ ' + x), ...res.revisar.map(x => '⚠ ' + x)];
+    show(`<b>Informe generado.</b> Calidad ambiental: ${res.conforme ? 'CONFORME' : 'NO CONFORME'} · Climatización: ${res.clima ? 'CONFORME' : 'NO CONFORME'}${usada}
+      <div class="row wrapr" style="margin-top:10px"><button class="btn primary" type="button" data-act="dl-docx">Descargar Word</button><button class="btn primary" type="button" data-act="dl-xlsx">Descargar Excel</button></div>
+      ${lis.length ? `<p class="hint" style="margin-top:10px">Revisa en el Word antes de enviar:</p><ul class="hint">${lis.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <p class="hint">En el Word busca los textos entre [corchetes] para completarlos. Después: Archivo → Guardar como → PDF.</p>`, 'info');
+  } catch (e) {
+    console.error(e);
+    const lineas = String(e.message || e).split('\n').map(x => x.trim()).filter(x => x && !/^[\^~]+$/.test(x));
+    const ult = lineas[lineas.length - 1] || 'error desconocido';
+    const claro = ult.replace(/^\w*(Error|Exception):\s*/, '');
+    show(/^ValueError:/.test(ult) ? '<b>No se puede generar todavía.</b> ' + esc(claro) : 'No se ha podido generar: ' + esc(ult) + '. Mándale a Rodrigo una captura de este mensaje.', 'bad');
+  } finally { btn.disabled = false; }
+}
+
+// ================= fotos (se reducen a 1400 px para que quepan) =================
+function shrink(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const max = 1400, sc = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.82)); }; img.onerror = rej; img.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); });
+}
+
+// ================= render =================
+const MARCAS = ['FORMATO A', 'FORMATO B'];
+const S = { plantillas: [], list: [], cur: null, tab: 'visita', sel: null, eq: null, labOpen: null, confirm: null, flash: '' };
+const chip = ev => `<span class="chip ${ev.st || ''}">${esc(ev.txt)}</span>`;
+const seg = (path, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-seg="${path}" data-val="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+const inp = (path, label, o = {}) => `<div class="field"><label for="f-${path}">${label}</label><input type="${o.type || 'text'}" id="f-${path}" data-bind="${path}" value="${esc(getP(S.cur, path))}" ${o.num ? 'class="num" inputmode="decimal"' : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}></div>`;
+function photoBtn(path, label, multi) {
+  const v = getP(S.cur, path); const arr = multi ? (v || []) : (v ? [v] : []);
+  return `<div class="photos">${arr.map((src, i) => `<span class="thumbw"><img class="thumb" src="${src}" alt="Foto"><button type="button" data-delphoto="${path}" data-i="${i}" aria-label="Quitar foto">×</button></span>`).join('')}${multi || !arr.length ? `<label class="photo"><input type="file" accept="image/*" capture="environment" data-photo="${path}" data-multi="${multi ? 1 : 0}">📷 ${label}</label>` : ''}</div>`;
+}
+
+function renderTabs() {
+  const tabsEl = document.getElementById('tabs'), title = document.getElementById('visitTitle');
+  document.getElementById('homeBtn').hidden = !S.cur; document.getElementById('appName').hidden = !!S.cur;
+  if (!S.cur) { tabsEl.innerHTML = ''; title.innerHTML = 'Mis visitas'; return; }
+  const done = interior().filter(p => FIELD_PARAMS.every(k => derived(p)[k] !== null)).length;
+  const tabs = [['visita', 'Visita', ''], ['campo', 'Campo', `${done}/${interior().length}`], ['clima', 'Climatización', S.cur.equipos.length], ['lab', 'Laboratorio', ''], ['informe', 'Informe', '']];
+  tabsEl.innerHTML = tabs.map(([k, l, c]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${S.tab === k}">${l}${c !== '' ? `<span class="k">${c}</span>` : ''}</button>`).join('');
+  title.innerHTML = `${esc(S.cur.centro || 'Visita nueva')}<small>${esc(S.cur.informe || '')}</small>`;
+}
+
+function vHome() {
+  const l = [...S.list].sort((a, b) => (b.actualizada || '').localeCompare(a.actualizada || ''));
+  return `${S.flash ? `<div class="alert bad">${esc(S.flash)}</div>` : ''}
+  ${DB.ok ? '' : '<div class="alert bad">Este navegador no deja guardar datos. Puedes usar la app, pero exporta la visita antes de cerrar.</div>'}
+  <section class="sec"><button class="btn primary big" type="button" data-act="newvisit">+ Nueva visita</button>
+  <div class="list">${l.length ? l.map(v => `<button class="item" type="button" data-open="${v.id}"><div class="main"><span class="t">${esc(v.centro || 'Visita sin nombre')} <span class="mono hint">${esc(v.informe || '')}</span></span><span class="s">${esc(v.fecha_toma || '')} · ${v.puntos.length} puntos · ${v.equipos.length} equipos</span></div><span class="chev">›</span></button>`).join('') : '<div class="empty">Todavía no hay visitas. Crea la primera con el botón de arriba.</div>'}</div></section>
+  <section class="sec"><h3>Plantillas Word</h3><div class="card">
+    <p class="hint">Carga aquí tu informe Word como plantilla, uno por formato. Se guarda solo en este dispositivo.</p>
+    <div class="list">${S.plantillas.length ? S.plantillas.map(t => `<div class="item" style="cursor:default"><div class="main"><span class="t">${esc(t.marca)}</span><span class="s">${esc(t.nombre)} · ${(t.data.byteLength / 1048576).toFixed(1)} MB</span></div><button class="btn ghost danger" type="button" data-deltpl="${esc(t.marca)}">Quitar</button></div>`).join('') : '<div class="empty">Usando las plantillas de serie.</div>'}</div>
+    <div class="grid2"><div class="field"><label for="tplMarca">Marca</label><select id="tplMarca">${MARCAS.map(m => `<option>${m}</option>`).join('')}</select></div>
+    <div class="field"><span class="lbl">Archivo Word</span><label class="photo" style="align-self:flex-start"><input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" id="tplFile">Cargar plantilla</label></div></div>
+  </div></section>
+  <section class="sec"><h3>Pasar una visita de otro dispositivo</h3><div class="card"><p class="hint">Si exportaste una visita, la puedes cargar aquí para seguir con ella.</p><label class="photo" style="align-self:flex-start"><input type="file" accept=".json,application/json" id="importFile">Cargar archivo de visita</label></div></section>
+  <p class="hint">Las visitas se guardan solo en este navegador. Exporta cada visita al terminar campo y al terminar laboratorio, como copia de seguridad.</p>
+  <p class="hint"><b>Instálala como app</b> para que el navegador no borre los datos: en iPhone/iPad, botón Compartir → "Añadir a pantalla de inicio"; en Android o en el ordenador (Chrome/Edge), menú → "Instalar aplicación".</p>`;
+}
+
+function vVisita() {
+  const v = S.cur, c = crit(), sup = num(v.superficie_m2); const min = sup ? Math.ceil(0.15 * Math.sqrt(sup) - 1e-9) : null;
+  return `<section class="sec"><h3>Datos del informe</h3><div class="card">
+    <div class="grid2">${inp('informe', 'Nº de informe', { ph: 'Ej. I12/26' })}<div class="field"><label for="f-marca">Marca del informe</label><select id="f-marca" data-bind="marca">${[...new Set([...MARCAS, ...S.plantillas.map(t => t.marca)])].map(m => `<option ${v.marca === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
+    ${inp('empresa_evaluadora', 'Empresa evaluadora')}</div></section>
+  <section class="sec"><h3>Portada</h3><div class="card">
+    <div class="field"><span class="lbl">Foto de portada (fachada o entrada del edificio)</span>${photoBtn('foto_portada', 'Hacer foto', false)}</div>
+    <p class="hint">Sale en la portada de los informes que llevan foto (FORMATO B). Si no pones ninguna, el hueco queda en blanco.</p></div></section>
+  <section class="sec"><h3>Edificio</h3><div class="card">
+    ${inp('cliente', 'Cliente', { ph: 'Ej. Inmobiliaria Ejemplo S.A.' })}${inp('centro', 'Centro', { ph: 'Ej. Edificio Ejemplo' })}
+    <div class="grid2">${inp('direccion', 'Dirección')}${inp('poblacion', 'Población', { ph: 'CP y ciudad' })}</div>
+    ${inp('procedencia', 'Procedencia de las muestras (portada)', { ph: 'Centro. Dirección, CP Ciudad.' })}
+    <div class="field"><label for="f-actividad">Actividad (una por línea)</label><textarea id="f-actividad" data-bind="actividad" rows="2">${esc(v.actividad)}</textarea></div>
+    <div class="meas"><div class="field"><label for="f-superficie_m2">Superficie inspeccionada (m²)</label><input type="text" id="f-superficie_m2" data-bind="superficie_m2" class="num" inputmode="decimal" value="${esc(v.superficie_m2)}"></div>
+      <div class="out" id="live-sup">${supChip()}</div></div>
+    ${inp('plantas', 'Plantas', { ph: 'Ej. La zona está distribuida en una única planta.' })}</div></section>
+  <section class="sec"><h3>Toma de datos</h3><div class="card">
+    <div class="grid2">${inp('fecha_toma', 'Fecha', { type: 'date' })}${inp('horario', 'Horario', { ph: 'Ej. 9:30-13:45 h' })}</div>
+    <div class="alert info" id="live-season">${seasonTxt()}</div>
+    <div class="grid2">${inp('tecnico_visita', 'Técnico que visita')}${inp('tecnico_informe', 'Técnico que hace el informe')}</div></div></section>
+  <section class="sec"><h3>Laboratorio y emisión</h3><div class="card">
+    ${inp('fecha_recepcion', 'Recepción de muestras', { type: 'date' })}
+    <div class="grid2">${inp('ensayo_inicio', 'Inicio del ensayo', { type: 'date' })}${inp('ensayo_fin', 'Fin del ensayo', { type: 'date' })}</div>
+    ${inp('fecha_emision', 'Fecha de emisión del informe', { type: 'date' })}</div></section>
+  <section class="sec"><h3>Zona de peligro</h3><div class="card">${S.confirm === 'delvisit' ? `<div class="confirm">¿Borrar esta visita de este móvil? No se puede deshacer.<button class="btn danger" type="button" data-act="delvisit-yes">Borrar</button><button class="btn" type="button" data-act="cancel">Cancelar</button></div>` : `<button class="btn danger" type="button" data-act="delvisit">Borrar visita</button>`}</div></section>`;
+}
+function supChip() { const sup = num(S.cur.superficie_m2); const min = sup ? Math.ceil(0.15 * Math.sqrt(sup) - 1e-9) : null; return min ? `<span class="chip ${interior().length >= min ? 'ok' : 'warn'}">Mínimo ${min} puntos</span><span class="conv">0,15 × √${fmt(sup)}</span>` : ''; }
+function seasonTxt() { const c = crit(); return `Estación por la fecha: <b>${c.ver ? 'primavera-verano' : 'otoño-invierno'}</b>. Criterio T ${c.tMin}–${c.tMax} ºC, HR ${c.hMin}–${c.hMax} %.`; }
+
+function vCampo() {
+  if (S.sel !== null && pts()[S.sel]) return vPunto(S.sel);
+  return `<section class="sec"><div class="row between wrapr"><h2>Puntos de muestreo</h2><div class="row"><button class="btn" type="button" data-act="addpt">+ Punto</button>${ext() ? '' : '<button class="btn" type="button" data-act="addext">+ Exterior</button>'}</div></div>
+  <div class="legend"><span><i class="dot ok"></i>cumple</span><span><i class="dot warn"></i>supera criterio</span><span><i class="dot bad"></i>supera límite</span></div>
+  <div class="list">${pts().length ? pts().map((p, i) => `<button class="item" type="button" data-pt="${i}"><div class="main"><span class="t">${p.exterior ? 'Exterior' : 'Punto ' + p.n} <span class="chip" style="margin-left:4px">${p.exterior ? 'referencia' : p.ida}</span></span><span class="s">${esc(p.localizacion || 'Sin localización')}</span>
+    ${p.exterior ? '' : `<div class="dots">${PARAMS.map(([k]) => `<i class="dot ${evalParam(p, k).st || ''}"></i>`).join('')}</div>`}</div><span class="chev">›</span></button>`).join('') : '<div class="empty">Añade el primer punto.</div>'}</div>
+  <p class="hint">Mide también un punto exterior: es la referencia para CO₂, partículas y microbiología.</p></section>`;
+}
+function measRow(i, key, label, unit) {
+  const p = pts()[i];
+  return `<div class="meas"><div class="field"><label for="f-puntos.${i}.${key}">${label} <span class="mono">${unit}</span></label><input type="text" id="f-puntos.${i}.${key}" data-bind="puntos.${i}.${key}" class="num" inputmode="decimal" value="${esc(p[key])}"></div><div class="out" id="live-${key}">${liveMeas(p, key)}</div></div>`;
+}
+const KEYMAP = { co2: 'co2', hr: 'hr', t: 't', co: 'co', pm25: 'pm', part05_cuentas: 'p05', part5_cuentas: 'p5', covs_mg: 'cov' };
+function liveMeas(p, key) {
+  const k = KEYMAP[key]; const d = derived(p); const ev = evalParam(p, k);
+  const conv = { p05: v => `${fmt(v)} part/m³`, p5: v => `${fmt(v)} part/m³`, cov: v => `${fmt(v)} µg/m³` }[k];
+  return `${p.exterior ? '' : chip(ev)}${conv && d[k] !== null ? `<span class="conv">${conv(d[k])}</span>` : ''}`;
+}
+function vPunto(i) {
+  const p = pts()[i];
+  return `<section class="sec"><div class="row between"><button class="btn ghost" type="button" data-act="back">‹ Todos los puntos</button><span class="hint">${i + 1} de ${pts().length}</span></div>
+  <h2>${p.exterior ? 'Punto exterior' : 'Punto ' + p.n}</h2>
+  <div class="card">${inp(`puntos.${i}.localizacion`, 'Localización', { ph: 'Ej. Planta 3. Dpto. Compras' })}
+    <div class="field"><span class="lbl">Interior o exterior</span><div class="seg" role="group"><button type="button" data-extoggle="${i}" data-val="0" aria-pressed="${!p.exterior}">Punto interior</button><button type="button" data-extoggle="${i}" data-val="1" aria-pressed="${p.exterior}">Toma exterior (referencia)</button></div></div>
+    <div class="grid2">${p.exterior ? '' : `<div class="field"><span class="lbl">Tipo de zona</span>${seg(`puntos.${i}.ida`, [['IDA 2', 'IDA 2 · oficina'], ['IDA 3', 'IDA 3 · comercial']], p.ida)}</div>`}${inp(`puntos.${i}.personas`, 'Nº personas', { num: true })}</div></div>
+  <h3>Equipo Tª · HR · CO₂ · CO</h3><div class="card">${measRow(i, 'co2', 'CO₂', 'ppm')}${measRow(i, 'hr', 'Humedad relativa', '%')}${measRow(i, 't', 'Temperatura', 'ºC')}${measRow(i, 'co', 'CO', 'ppm')}<p class="hint">El CO viene a 0. Solo hay que cambiarlo si sale algo.</p></div>
+  <h3>Dusttrack</h3><div class="card">${measRow(i, 'pm25', 'PM 2,5', 'µg/m³')}</div>
+  <h3>Contador de partículas</h3><div class="card">${measRow(i, 'part05_cuentas', 'Partículas 0,5 µm', 'cuentas')}${measRow(i, 'part5_cuentas', 'Partículas 5 µm', 'cuentas')}<p class="hint">Apunta lo que marca el contador. La app lo pasa a part/m³.</p></div>
+  <h3>COVs</h3><div class="card">${measRow(i, 'covs_mg', 'COVs', 'mg/m³')}</div>
+  <h3>Observaciones</h3><div class="card"><label for="f-puntos.${i}.observaciones" class="sr">Observaciones</label><textarea id="f-puntos.${i}.observaciones" data-bind="puntos.${i}.observaciones" placeholder="Ej. Aire averiado, no funciona">${esc(p.observaciones)}</textarea></div>
+  <div class="pager"><button class="btn" type="button" data-act="prev" ${i === 0 ? 'disabled' : ''}>‹ Anterior</button>${i === pts().length - 1 ? `<button class="btn primary" type="button" data-act="addpt">+ Siguiente punto</button>` : `<button class="btn primary" type="button" data-act="next">Siguiente ›</button>`}</div>
+  <div>${S.confirm === 'delpt' ? `<div class="confirm">¿Quitar este punto?<button class="btn danger" type="button" data-act="delpt-yes">Quitar</button><button class="btn" type="button" data-act="cancel">Cancelar</button></div>` : `<button class="btn ghost danger" type="button" data-act="delpt">Quitar este punto</button>`}</div></section>`;
+}
+
+function vClima() {
+  if (S.eq !== null && S.cur.equipos[S.eq]) return vEquipo(S.eq);
+  return `<section class="sec"><h2>Equipos de climatización</h2>
+  <div class="card"><div class="field"><label for="f-descripcion_climatizacion">Descripción del sistema de climatización (apartado 2.2 del informe)</label><textarea id="f-descripcion_climatizacion" data-bind="descripcion_climatizacion" rows="3" placeholder="Ej. El sistema consiste en dos UTAs situadas en la azotea que dan servicio a todas las plantas. El aire se distribuye por conductos de impulsión y el retorno va a plenum.">${esc(S.cur.descripcion_climatizacion || '')}</textarea></div><p class="hint">Si lo dejas vacío, el informe pone un texto con los equipos inspeccionados para que lo completes.</p></div>
+  <div class="list">${S.cur.equipos.length ? S.cur.equipos.map((eq, i) => { const e = evalEq(eq); const txt = e.st === 'ok' ? 'Sin incidencias' : e.st === 'warn' ? `${e.issues.length} incidencia${e.issues.length > 1 ? 's' : ''}` : 'Muestras no conformes';
+    return `<button class="item" type="button" data-eq="${i}"><div class="main"><span class="t">${esc(eq.nombre || 'Equipo sin nombre')}</span><span class="s">${TIPOS[eq.tipo]?.nombre || eq.tipo} · ${eq.elementos.length} elementos · ${eq.muestras.length ? eq.muestras.length + ' muestras' : 'solo inspección visual'}</span></div><span class="chip ${e.st}">${txt}</span><span class="chev">›</span></button>`; }).join('') : '<div class="empty">Añade el primer equipo eligiendo su tipo.</div>'}</div>
+  <div class="card"><span class="lbl">Añadir equipo</span><div class="row wrapr">${Object.entries(TIPOS).map(([k, t]) => `<button class="btn" type="button" data-addeq="${k}">+ ${t.nombre}</button>`).join('')}</div><p class="hint">Cada tipo viene con sus elementos habituales. Puedes quitar o añadir elementos dentro del equipo.</p></div></section>`;
+}
+function vEquipo(i) {
+  const eq = S.cur.equipos[i];
+  return `<section class="sec"><button class="btn ghost" type="button" data-act="back" style="align-self:flex-start">‹ Todos los equipos</button>
+  <div class="row between"><h2>${esc(TIPOS[eq.tipo]?.nombre || eq.tipo)}</h2><span class="hint">Equipo ${i + 1} de ${S.cur.equipos.length}</span></div>
+  <div class="card">${inp(`equipos.${i}.nombre`, 'Nombre del equipo', { ph: 'Ej. UTA Norte · Fancoil planta 10' })}
+    <div class="field"><span class="lbl">Fotos del equipo</span>${photoBtn(`equipos.${i}.fotos`, 'Hacer foto', true)}</div></div>
+  <h3>Inspección visual</h3>
+  ${eq.elementos.map((el, j) => { const b = `equipos.${i}.elementos.${j}`; return `<div class="card"><div class="row between"><input type="text" aria-label="Elemento" data-bind="${b}.elemento" id="f-${b}.elemento" value="${esc(el.elemento)}" style="font-weight:600">${hasIssue(el) ? '<span class="chip warn">Incidencia</span>' : '<span class="chip ok">Correcto</span>'}</div>
+    <div class="grid2"><div class="field"><span class="lbl">Estado mecánico</span>${seg(b + '.estado', [['bueno', 'Bueno'], ['malo', 'Malo']], el.estado)}</div><div class="field"><span class="lbl">Nivel de suciedad</span>${seg(b + '.suciedad', [['bajo', 'Bajo'], ['medio', 'Medio'], ['alto', 'Alto']], el.suciedad)}</div>
+    <div class="field"><span class="lbl">Presencia de agua</span>${seg(b + '.agua', [['no', 'No'], ['si', 'Sí']], el.agua)}</div><div class="field"><span class="lbl">Presencia de óxido</span>${seg(b + '.oxido', [['no', 'No'], ['si', 'Sí']], el.oxido)}</div></div>
+    ${inp(b + '.observacion', 'Observación (sale en la tabla)', { ph: 'Ej. Filtro roto por un extremo' })}${inp(b + '.accion', 'Acción correctora', { ph: 'Ej. Sustituir el filtro' })}
+    <div class="row between">${photoBtn(b + '.fotos', 'Hacer foto', true)}<button class="btn ghost danger" type="button" data-delel="${i}.${j}">Quitar</button></div></div>`; }).join('')}
+  <button class="btn" type="button" data-addel="${i}">+ Añadir elemento</button>
+  <h3>Muestras de superficie</h3>
+  ${eq.muestras.map((m, j) => { const b = `equipos.${i}.muestras.${j}`; const otro = m._otro || (m.elemento && !ELEM_SUP.includes(m.elemento));
+    return `<div class="card"><div class="row between"><b class="mono">${esc(m.codigo)}</b><button class="btn ghost danger" type="button" data-delm="${i}.${j}">Quitar</button></div>
+    <div class="field"><label for="msel-${i}-${j}">Elemento muestreado</label><select id="msel-${i}-${j}" data-msel="${i}.${j}">${ELEM_SUP.map(o => `<option ${!otro && m.elemento === o ? 'selected' : ''}>${o}</option>`).join('')}<option value="__otro" ${otro ? 'selected' : ''}>Otro…</option></select></div>
+    ${otro ? `<div class="grid2">${inp(b + '.elemento', 'Escribe el elemento', { ph: 'Ej. Cámara de impulsión' })}<div class="field"><span class="lbl">Zona</span>${seg(b + '.zona', [['impulsion', 'Impulsión'], ['retorno', 'Retorno']], m.zona)}</div></div>` : `<p class="hint">Zona: <b>${m.zona === 'retorno' ? 'retorno' : 'impulsión'}</b> (bacterias < ${m.zona === 'retorno' ? 100 : 75}, hongos < 100 ufc/25 cm²).</p>`}
+    <div class="field"><span class="lbl">Cinta de polvo</span>${seg(b + '.cintaOn', [['no', 'Sin cinta'], ['si', 'Con cinta']], m.cinta ? 'si' : 'no')}</div>
+    ${m.cinta ? `<div class="grid2">${inp(b + '.cinta.peso_antes_mg', 'Peso de la cinta antes (mg)', { num: true })}<div class="field"><span class="lbl">Peso después</span><span class="hint">Se apunta en Laboratorio.</span></div></div>` : ''}</div>`; }).join('')}
+  <button class="btn" type="button" data-addm="${i}">+ Añadir muestra de superficie</button>
+  <div class="card"><span class="lbl">Siguiente equipo</span><div class="row wrapr">${Object.entries(TIPOS).map(([k, t]) => `<button class="btn primary" type="button" data-addeq="${k}">+ ${t.nombre}</button>`).join('')}</div></div>
+  <div class="pager"><button class="btn" type="button" data-eq="${i - 1}" ${i === 0 ? 'disabled' : ''}>‹ Equipo anterior</button><button class="btn primary" type="button" data-eq="${i + 1}" ${i === S.cur.equipos.length - 1 ? 'disabled' : ''}>Equipo siguiente ›</button></div>
+  <div>${S.confirm === 'deleq' ? `<div class="confirm">¿Quitar este equipo?<button class="btn danger" type="button" data-act="deleq-yes">Quitar</button><button class="btn" type="button" data-act="cancel">Cancelar</button></div>` : `<button class="btn ghost danger" type="button" data-act="deleq">Quitar este equipo</button>`}</div></section>`;
+}
+
+function plateBlock(o, isAir) {
+  const b = num(isAir ? o.bacterias_ufc_placa : o.bacterias), h = num(isAir ? o.hongos_ufc_placa : o.hongos); const r = plateText(isAir ? o.hongos_ufc_placa : o.hongos, o.identificacion); const u = isAir ? 'ufc/placa' : 'ufc/25 cm²';
+  return `Muestra para recuento de bacterias (Ref. lab ${esc(o.reg_bacterias || '—')}):\nRecuento de bacterias: ${b === null ? '—' : fmt(b) + ' ' + u}${isAir && b !== null ? ` (${fmt(b * 10)} ufc/m³)` : ''}\nMuestra para recuento de hongos (Ref. lab ${esc(o.reg_hongos || '—')}):\nRecuento de hongos filamentosos: ${h === 0 ? 'CULTIVO NEGATIVO.' : h === null ? '—' : fmt(h) + ' ' + u + (isAir ? ` (${fmt(h * 10)} ufc/m³)` : '')}${h ? '\n' + esc(r.text) : ''}${r.warn ? `\n<span class="warnline">⚠ ${esc(r.warn)}</span>` : ''}`;
+}
+function plateEditor(prefix, o, title, isAir) {
+  const kb = isAir ? 'bacterias_ufc_placa' : 'bacterias', kh = isAir ? 'hongos_ufc_placa' : 'hongos';
+  return `<div class="card"><div class="row between"><b>${esc(title)}</b><button class="btn ghost" type="button" data-act="closelab">Cerrar</button></div>
+    <div class="grid2">${inp(prefix + '.reg_bacterias', 'Nº registro bacterias', { num: true })}${inp(prefix + '.' + kb, isAir ? 'Bacterias ufc/placa' : 'Bacterias ufc/25 cm²', { num: true })}
+    ${inp(prefix + '.reg_hongos', 'Nº registro hongos', { num: true })}${inp(prefix + '.' + kh, isAir ? 'Hongos ufc/placa' : 'Hongos ufc/25 cm²', { num: true })}</div>
+    <div class="field"><span class="lbl">Placa de hongos</span><div class="seg" role="group"><button type="button" data-cn="${prefix}.${kh}" data-val="0" aria-pressed="${num(o[kh]) !== 0}">Con colonias</button><button type="button" data-cn="${prefix}.${kh}" data-val="1" aria-pressed="${num(o[kh]) === 0}">Cultivo negativo</button></div></div>
+    ${num(o[kh]) === 0 ? '' : `<div class="field"><label for="f-${prefix}.identificacion">Identificación (comentario, sale tal cual en el informe)</label><textarea id="f-${prefix}.identificacion" data-bind="${prefix}.identificacion" rows="2" placeholder="Ej. Penicillium: 3 ufc; Aspergillus: 1 ufc.">${esc(o.identificacion)}</textarea></div>`}
+    <div><span class="lbl">Así saldrá en el informe</span><div class="preview" id="live-plate">${plateBlock(o, isAir)}</div></div>
+    <div class="grid2"><div class="field"><span class="lbl">Foto placa bacterias</span>${photoBtn(prefix + '.foto_bacterias', 'Foto', false)}</div><div class="field"><span class="lbl">Foto placa hongos</span>${photoBtn(prefix + '.foto_hongos', 'Foto', false)}</div></div></div>`;
+}
+function vLab() {
+  const open = S.labOpen;
+  const air = pts().map((p, i) => open === `a${i}` ? plateEditor(`puntos.${i}.lab`, p.lab, p.exterior ? 'Exterior' : `Muestra ${p.n}`, true)
+    : `<button class="item" type="button" data-lab="a${i}"><span class="mono" style="width:28px">${p.exterior ? 'TE' : p.n}</span><div class="main"><span class="t mono">${p.lab.bacterias_ufc_placa || '—'} <span style="color:var(--muted)">/</span> ${p.lab.hongos_ufc_placa || '—'} <span class="hint" style="font-family:var(--f-body)">bact. / hongos ufc/placa</span></span><span class="s">${esc(plateText(p.lab.hongos_ufc_placa, p.lab.identificacion).text || 'Sin identificación')}</span></div>${plateText(p.lab.hongos_ufc_placa, p.lab.identificacion).warn ? '<span class="chip warn">Revisar</span>' : ''}${p.lab.foto_bacterias && p.lab.foto_hongos ? '<span class="chip ok">Fotos</span>' : ''}<span class="chev">›</span></button>`);
+  const surf = S.cur.equipos.flatMap((eq, i) => eq.muestras.map((m, j) => { const k = `s${i}-${j}`; const ev = evalSample(m);
+    return open === k ? plateEditor(`equipos.${i}.muestras.${j}`, m, `${m.codigo} · ${m.elemento || 'Superficie'}`, false)
+      : `<button class="item" type="button" data-lab="${k}"><span class="mono" style="width:28px">${esc(m.codigo)}</span><div class="main"><span class="t mono">${m.bacterias || '—'} <span style="color:var(--muted)">/</span> ${m.hongos || '—'} <span class="hint" style="font-family:var(--f-body)">ufc/25 cm² · bact. < ${ev.lim} · hongos < ${ev.limH}</span></span><span class="s">${esc(m.elemento || '')} · ${esc(eq.nombre)}</span></div><span class="chip ${ev.micro === null ? '' : ev.micro ? 'ok' : 'bad'}">${ev.micro === null ? 'Pendiente' : ev.micro ? 'Conforme' : 'No conforme'}</span><span class="chev">›</span></button>`; }));
+  const tapes = S.cur.equipos.flatMap((eq, i) => eq.muestras.map((m, j) => ({ m, i, j })).filter(x => x.m.cinta));
+  return `<section class="sec"><h2>Placas de aire</h2><p class="hint">SAS, 100 litros por punto. ufc/placa × 10 = ufc/m³.</p><div class="list">${air.join('') || '<div class="empty">Primero añade puntos en Campo.</div>'}</div></section>
+  <section class="sec"><h2>Superficies de climatizadores</h2><p class="hint">Rodac de 25 cm². Bacterias < 75 en impulsión y < 100 en retorno. Hongos < 100.</p><div class="list">${surf.join('') || '<div class="empty">No hay muestras de superficie. Se añaden dentro de cada equipo.</div>'}</div></section>
+  <section class="sec"><h2>Cintas de polvo</h2><p class="hint">Cinta de 10 × 10 cm. La diferencia de peso en mg son los mg/100 cm².</p>
+  ${tapes.length ? tapes.map(({ m, i, j }) => `<div class="card"><div class="row between"><b><span class="mono">${esc(m.codigo)}</span> · ${esc(m.elemento || '')}</b><span id="live-tape-${i}-${j}">${tapeChip(m)}</span></div>
+    <div class="grid2">${inp(`equipos.${i}.muestras.${j}.cinta.peso_antes_mg`, 'Peso antes (mg)', { num: true })}${inp(`equipos.${i}.muestras.${j}.cinta.peso_despues_mg`, 'Peso después (mg)', { num: true })}</div></div>`).join('') : '<div class="list"><div class="empty">Ninguna muestra lleva cinta.</div></div>'}</section>`;
+}
+function tapeChip(m) { const ev = evalSample(m); return ev.polvo === null ? '<span class="chip">Pendiente</span>' : `<span class="chip ${ev.dust ? 'ok' : 'bad'}">${fmt(ev.polvo)} mg/100 cm² · límite < ${ev.plim}</span>`; }
+
+function vInforme() {
+  const d = dictamen(); const w = warnings(); const any = d.some(x => x.tot); const allOk = d.every(x => x.apto); const v = S.cur;
+  return `<section class="sec"><h2>Generar el informe</h2><div class="card">
+    <p class="hint">Crea el Word del informe y el Excel de tablas con los datos de esta visita, usando la plantilla de la marca <b>${esc(v.marca)}</b>.</p>
+    ${w.length ? `<div class="alert"><b>${w.length} cosa${w.length > 1 ? 's' : ''} por revisar</b> (abajo). Se puede generar igual.</div>` : '<div class="alert info">Todo completo.</div>'}
+    <button class="btn primary big" type="button" id="genbtn" data-act="gen">Generar Word y Excel</button><div id="genbox" class="alert info" hidden></div></div>
+    <div class="card"><p class="hint">Copia de seguridad o pasar la visita a otro dispositivo:</p><button class="btn" type="button" data-act="export">Exportar visita</button><div id="expmsg" class="alert info" hidden></div></div></section>
+  ${w.length ? `<section class="sec"><h3>Por revisar</h3>${w.map(x => `<div class="alert">${esc(x)}</div>`).join('')}</section>` : ''}
+  <section class="sec"><h2>Calidad ambiental interior</h2>
+  <div class="verdict ${!any ? 'pend' : allOk ? 'ok' : 'bad'}"><span>${!any ? 'SIN DATOS' : allOk ? 'CONFORME' : 'NO CONFORME'}</span><small>Conforme si más del 75 % cumple en cada parámetro</small></div>
+  <div class="scroll"><table><thead><tr><th>Parámetro</th><th class="r">Aptos</th><th class="r">Total</th><th class="r">%</th><th class="c">&gt; 75 %</th></tr></thead><tbody>
+  ${d.map(x => `<tr><td>${x.label}</td><td class="r mono">${x.ok}</td><td class="r mono">${x.tot}</td><td class="r mono">${x.pct}</td><td class="c">${x.tot ? `<span class="chip ${x.apto ? 'ok' : 'bad'}">${x.apto ? 'Sí' : 'No'}</span>` : '—'}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Semáforo por punto</h3>
+  <div class="scroll"><table><thead><tr><th>Punto</th>${PARAMS.map(p => `<th class="c">${p[1]}</th>`).join('')}</tr></thead><tbody>
+  ${interior().map(p => `<tr><td>${p.n} · ${esc(p.localizacion).slice(0, 20)}</td>${PARAMS.map(([k]) => { const e = evalParam(p, k); return `<td class="c" title="${esc(e.txt)}"><i class="dot ${e.st || ''}"></i></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>
+  <section class="sec"><h2>Lo que añade la técnica al informe</h2><p class="hint">El resto de textos los escribe la app con las frases de siempre. Aquí van solo las causas y recomendaciones que dependen de su criterio.</p>
+  <div class="card">
+    <div class="field"><label for="f-textos_tecnica.co2_causa">Causa y recomendación si el CO₂ supera el criterio ${failing('co2').length ? `(${listPts(failing('co2'))})` : '(ahora no hace falta)'}</label><textarea id="f-textos_tecnica.co2_causa" data-bind="textos_tecnica.co2_causa" placeholder="Ej. En estas zonas no hay aporte de aire primario. Se recomienda…">${esc(v.textos_tecnica.co2_causa)}</textarea></div>
+    <div class="field"><label for="f-textos_tecnica.bacterias_causa">Causa si las bacterias superan el criterio ${failing('b').length ? `(${listPts(failing('b'))})` : '(ahora no hace falta)'}</label><textarea id="f-textos_tecnica.bacterias_causa" data-bind="textos_tecnica.bacterias_causa" placeholder="Ej. Puede estar relacionado con la falta de renovación de aire.">${esc(v.textos_tecnica.bacterias_causa)}</textarea></div>
+    <div class="field"><label for="f-textos_tecnica.recomendaciones">Recomendaciones finales</label><textarea id="f-textos_tecnica.recomendaciones" data-bind="textos_tecnica.recomendaciones">${esc(v.textos_tecnica.recomendaciones)}</textarea></div>
+  </div></section>`;
+}
+
+const VIEWS = { visita: vVisita, campo: vCampo, clima: vClima, lab: vLab, informe: vInforme };
+function render(keepScroll) {
+  renderTabs(); const y = window.scrollY;
+  document.getElementById('view').innerHTML = S.cur ? VIEWS[S.tab]() : vHome();
+  if (keepScroll) window.scrollTo(0, y);
+}
+function live(path) {
+  const $ = id => document.getElementById(id);
+  if (S.tab === 'campo' && S.sel !== null) { const p = pts()[S.sel]; Object.keys(KEYMAP).forEach(k => { const el = $('live-' + k); if (el) el.innerHTML = liveMeas(p, k); }); }
+  if (S.tab === 'visita') { const a = $('live-sup'); if (a) a.innerHTML = supChip(); const b = $('live-season'); if (b) b.innerHTML = seasonTxt(); }
+  if (S.tab === 'lab' && S.labOpen) { const lp = $('live-plate'); const o = getP(S.cur, path.split('.').slice(0, -1).join('.')); if (lp && o && 'identificacion' in o) lp.innerHTML = plateBlock(o, S.labOpen.startsWith('a')); }
+  const m = path.match(/^equipos\.(\d+)\.muestras\.(\d+)\.cinta/); if (m) { const el = $(`live-tape-${m[1]}-${m[2]}`); if (el) el.innerHTML = tapeChip(S.cur.equipos[m[1]].muestras[m[2]]); }
+  renderTabs();
+}
+
+// ================= acciones =================
+async function loadList() { S.list = await idbAll(); S.plantillas = await idbGetAll('plantillas'); }
+function openVisit(id) { const v = S.list.find(x => x.id === id); if (!v) return; S.cur = v; S.tab = 'visita'; S.sel = S.eq = S.labOpen = null; S.confirm = null; S.flash = ''; setSave(DB.ok ? 'Guardado en este móvil' : 'Sin guardado en este navegador'); render(); window.scrollTo(0, 0); }
+function renumber() { let n = 1; pts().forEach(p => { if (!p.exterior) p.n = n++; }); const e = ext(); if (e) e.n = n; }
+function codigoMuestra(i) { const eq = S.cur.equipos[i]; return `${i + 1}.${eq.muestras.length + 1}`; }
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'home') {  // guarda lo pendiente y vuelve a la lista
+    clearTimeout(saveTimer); if (S.cur) { await idbPut(S.cur); setSave(''); }
+    S.cur = null; S.sel = S.eq = S.labOpen = null; S.confirm = null; await loadList(); render(); window.scrollTo(0, 0); return;
+  }
+  if (a === 'newvisit') { const v = newVisit(); S.list.push(v); await idbPut(v); openVisit(v.id); return; }
+  if (t.dataset.open) { openVisit(t.dataset.open); return; }
+  if (t.dataset.tab) { S.tab = t.dataset.tab; S.sel = S.eq = S.labOpen = null; S.confirm = null; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.pt) { S.sel = +t.dataset.pt; S.confirm = null; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.eq) { S.eq = +t.dataset.eq; S.confirm = null; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.lab) { S.labOpen = t.dataset.lab; render(true); return; }
+  if (t.dataset.seg) {
+    const path = t.dataset.seg;
+    if (path.endsWith('.cintaOn')) { const m = getP(S.cur, path.replace('.cintaOn', '')); m.cinta = t.dataset.val === 'si' ? (m.cinta || { peso_antes_mg: '', peso_despues_mg: '' }) : null; }
+    else setP(S.cur, path, t.dataset.val);
+    touch(); render(true); return;
+  }
+  if (t.dataset.cn) { if (t.dataset.val === '1') setP(S.cur, t.dataset.cn, '0'); else if (num(getP(S.cur, t.dataset.cn)) === 0) setP(S.cur, t.dataset.cn, ''); touch(); render(true); return; }
+  if (t.dataset.extoggle !== undefined) { const i = +t.dataset.extoggle; const on = t.dataset.val === '1'; pts().forEach((p, k) => { if (on && k !== i) p.exterior = false; }); pts()[i].exterior = on;
+    const p = pts()[i]; pts().splice(i, 1); if (on) pts().push(p); else { const ei = pts().findIndex(x => x.exterior); if (ei >= 0) pts().splice(ei, 0, p); else pts().push(p); }
+    renumber(); S.sel = pts().indexOf(p); touch(); render(true); return; }
+  if (t.dataset.addeq) { const k = t.dataset.addeq; const n = S.cur.equipos.filter(x => x.tipo === k).length + 1; S.cur.equipos.push({ nombre: `${TIPOS[k].nombre.split(' /')[0]} ${n}`, tipo: k, elementos: TIPOS[k].elementos.map(newEl), muestras: [] }); S.eq = S.cur.equipos.length - 1; touch(); render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.addel) { S.cur.equipos[+t.dataset.addel].elementos.push(newEl('Elemento nuevo')); touch(); render(true); return; }
+  if (t.dataset.delel) { const [i, j] = t.dataset.delel.split('.').map(Number); S.cur.equipos[i].elementos.splice(j, 1); touch(); render(true); return; }
+  if (t.dataset.addm) { const i = +t.dataset.addm; const k = S.cur.equipos[i].muestras.length; const el = ELEM_SUP[k % 3];
+    S.cur.equipos[i].muestras.push({ codigo: codigoMuestra(i), elemento: el, zona: zonaDe(el), reg_bacterias: '', bacterias: '', reg_hongos: '', hongos: '', identificacion: '', cinta: k % 3 === 0 ? null : { peso_antes_mg: '', peso_despues_mg: '' }, foto_bacterias: null, foto_hongos: null }); touch(); render(true); return; }
+  if (t.dataset.delm) { const [i, j] = t.dataset.delm.split('.').map(Number); S.cur.equipos[i].muestras.splice(j, 1); S.cur.equipos[i].muestras.forEach((m, k) => m.codigo = `${i + 1}.${k + 1}`); touch(); render(true); return; }
+  if (t.dataset.delphoto) { const path = t.dataset.delphoto; const cur = getP(S.cur, path); if (Array.isArray(cur)) cur.splice(+t.dataset.i, 1); else setP(S.cur, path, null); touch(); render(true); return; }
+  if (a === 'back') { S.sel = S.eq = null; S.confirm = null; render(); return; }
+  if (a === 'prev' && S.sel > 0) { S.sel--; render(); window.scrollTo(0, 0); return; }
+  if (a === 'next' && S.sel < pts().length - 1) { S.sel++; render(); window.scrollTo(0, 0); return; }
+  if (a === 'closelab') { S.labOpen = null; render(true); return; }
+  if (a === 'addpt') { const ei = pts().findIndex(p => p.exterior); const np = newPoint(interior().length + 1, false); if (ei >= 0) pts().splice(ei, 0, np); else pts().push(np); renumber(); S.tab = 'campo'; S.sel = pts().indexOf(np); touch(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'addext') { const np = newPoint(interior().length + 1, true); pts().push(np); renumber(); S.sel = pts().indexOf(np); touch(); render(); window.scrollTo(0, 0); return; }
+  if (['delpt', 'deleq', 'delvisit'].includes(a)) { S.confirm = a; render(true); return; }
+  if (a === 'cancel') { S.confirm = null; render(true); return; }
+  if (a === 'delpt-yes') { pts().splice(S.sel, 1); renumber(); S.sel = null; S.confirm = null; touch(); render(); return; }
+  if (a === 'deleq-yes') { S.cur.equipos.splice(S.eq, 1); S.cur.equipos.forEach((eq, i) => eq.muestras.forEach((m, k) => m.codigo = `${i + 1}.${k + 1}`)); S.eq = null; S.confirm = null; touch(); render(); return; }
+  if (a === 'delvisit-yes') { await idbDel(S.cur.id); await loadList(); S.cur = null; S.confirm = null; render(); return; }
+  if (a === 'export') { exportVisit(); return; }
+  if (a === 'gen') { generarInforme(); return; }
+  if (a === 'dl-docx' && LAST) { saveBlob(`${LAST.nombre}-informe.docx`, LAST.docx); return; }
+  if (a === 'dl-xlsx' && LAST) { saveBlob(`${LAST.nombre}-tablas.xlsx`, LAST.xlsx); return; }
+  if (t.dataset.deltpl) { await idbDelIn('plantillas', t.dataset.deltpl); await loadList(); render(true); return; }
+});
+document.addEventListener('input', e => { const t = e.target; if (t.dataset.bind && S.cur) { setP(S.cur, t.dataset.bind, t.value); touch(); live(t.dataset.bind); } });
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'importFile' && t.files && t.files[0]) { importVisit(t.files[0]); return; }
+  if (t.id === 'tplFile' && t.files && t.files[0]) { const f = t.files[0]; const marca = document.getElementById('tplMarca').value;
+    if (!/\.docx$/i.test(f.name)) { S.flash = 'La plantilla tiene que ser un Word (.docx).'; render(true); return; }
+    const data = await f.arrayBuffer(); await idbPutIn('plantillas', { marca, nombre: f.name, data, cargada: new Date().toISOString() }); await loadList(); S.flash = ''; render(true); return; }
+  if (t.dataset.msel) { const [i, j] = t.dataset.msel.split('.').map(Number); const m = S.cur.equipos[i].muestras[j];
+    if (t.value === '__otro') { m._otro = true; m.elemento = ''; } else { m._otro = false; m.elemento = t.value; m.zona = zonaDe(t.value); }
+    touch(); render(true); return; }
+  if (t.dataset.bind && (t.tagName === 'SELECT' || t.type === 'date')) { setP(S.cur, t.dataset.bind, t.value);
+    if (t.dataset.bind === 'marca') S.cur.empresa_evaluadora = t.value === 'FORMATO B' ? 'Formato B' : t.value;
+    touch(); render(true); }
+  if (t.dataset.photo && t.files && t.files[0]) {
+    try { const src = await shrink(t.files[0]); const path = t.dataset.photo; if (t.dataset.multi === '1') { const cur = getP(S.cur, path) || []; cur.push(src); setP(S.cur, path, cur); } else setP(S.cur, path, src); touch(); render(true); }
+    catch (err) { S.flash = 'No se ha podido leer esa foto.'; render(true); }
+  }
+});
+
+(async () => { await idbOpen(); await loadList(); render(); try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} })();
+</script>
+
+</body>
+</html>

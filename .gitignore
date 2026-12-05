@@ -1,0 +1,8 @@
+# Never commit client data, reports or templates
+_test/
+*.docx
+*.xlsx
+*.json
+!manifest.webmanifest
+.DS_Store
+__pycache__/
