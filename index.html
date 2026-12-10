@@ -41,6 +41,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .brandrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .app{font:600 13px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .save{font:500 12px var(--f-body);color:var(--muted)}
+.save.bad{color:var(--bad,#b42318);font-weight:700}
 .visit{font:600 20px/1.2 var(--f-display);margin:6px 0 10px;text-wrap:balance}
 .visit small{font:500 13px var(--f-mono);color:var(--muted);margin-left:6px}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
@@ -165,11 +166,11 @@ function idbOpen() {
   });
 }
 function idbAll() { return new Promise(res => { if (!DB.ok) return res([]); try { const r = DB.db.transaction('visitas').objectStore('visitas').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } }); }
-function idbPut(v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+function idbPut(v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false); } catch (e) { res(false); } }); }
 function idbGetAll(store) { return new Promise(res => { if (!DB.ok) return res([]); try { const r = DB.db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } }); }
-function idbPutIn(store, v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
-function idbDelIn(store, k) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
-function idbDel(id) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').delete(id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+function idbPutIn(store, v) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).put(v); tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false); } catch (e) { res(false); } }); }
+function idbDelIn(store, k) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction(store, 'readwrite'); tx.objectStore(store).delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false); } catch (e) { res(false); } }); }
+function idbDel(id) { return new Promise(res => { if (!DB.ok) return res(false); try { const tx = DB.db.transaction('visitas', 'readwrite'); tx.objectStore('visitas').delete(id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false); } catch (e) { res(false); } }); }
 
 let saveTimer = null;
 function touch() {
@@ -177,9 +178,9 @@ function touch() {
   S.cur.actualizada = new Date().toISOString();
   setSave('Guardando…');
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => { const ok = await idbPut(S.cur); setSave(ok ? 'Guardado en este móvil' : 'No se puede guardar aquí: exporta antes de cerrar'); }, 500);
+  saveTimer = setTimeout(async () => { const ok = await idbPut(S.cur); setSave(ok ? 'Guardado en este móvil' : 'NO GUARDADO: exporta la visita antes de cerrar', !ok); }, 500);
 }
-function setSave(t) { const el = document.getElementById('saveState'); if (el) el.textContent = t; }
+function setSave(t, bad) { const el = document.getElementById('saveState'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } }
 
 // ================= modelo =================
 const TIPOS = {
@@ -596,7 +597,12 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   const a = t.dataset.act;
   if (a === 'home') {  // guarda lo pendiente y vuelve a la lista
-    clearTimeout(saveTimer); if (S.cur) { await idbPut(S.cur); setSave(''); }
+    clearTimeout(saveTimer);
+    if (S.cur) {
+      const ok = await idbPut(S.cur);
+      if (!ok && DB.ok) { setSave('NO GUARDADO: exporta la visita antes de cerrar', true); if (!confirm('No se han podido guardar los últimos cambios de esta visita (puede faltar espacio en el dispositivo).\n\nSi sales ahora se pierden. Cancela y exporta la visita desde la pestaña Informe.\n\n¿Salir igualmente?')) return; }
+      setSave('');
+    }
     S.cur = null; S.sel = S.eq = S.labOpen = null; S.confirm = null; await loadList(); render(); window.scrollTo(0, 0); return;
   }
   if (a === 'newvisit') { const v = newVisit(); S.list.push(v); await idbPut(v); openVisit(v.id); return; }
